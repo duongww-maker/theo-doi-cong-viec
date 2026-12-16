@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý Tiến Độ & KPI Team</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cpath d='M18 33l9 9 19-20' stroke='%23ffffff' stroke-width='7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --border: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --purple: #8b5cf6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+      padding-bottom: 60px;
+    }
+
+    /* Header */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .badge-role {
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .role-view { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+    .role-admin { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #059669; }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s;
+    }
+    button:hover:not(:disabled) { background: #334155; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    button.btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    button.btn-success { background: #059669; border-color: #059669; color: #fff; }
+    button.btn-success:hover:not(:disabled) { background: #047857; }
+    button.btn-danger { background: rgba(239, 68, 68, 0.15); border-color: #ef4444; color: #fca5a5; }
+    button.btn-danger:hover:not(:disabled) { background: #ef4444; color: #fff; }
+
+    .container { max-width: 1440px; margin: 0 auto; padding: 16px 20px; }
+
+    /* Summary Cards */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .stat-label { color: var(--text-muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .stat-value { font-size: 20px; font-weight: 700; margin-top: 4px; }
+    .stat-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    /* Tabs & Filters */
+    .toolbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 6px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select, textarea {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    /* Table */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow-x: auto;
+      max-height: 72vh;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #162032;
+      color: #cbd5e1;
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      z-index: 10;
+    }
+    tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
+
+    /* Badges & Progress */
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .st-todo { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+    .st-doing { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+    .st-review { background: rgba(139, 92, 246, 0.2); color: #a78bfa; }
+    .st-done { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+
+    .dl-overdue { color: #f87171; font-weight: 700; }
+    .dl-soon { color: #fbbf24; font-weight: 600; }
+    .dl-ok { color: var(--text-muted); }
+
+    .progress-bar {
+      width: 80px;
+      height: 6px;
+      background: var(--bg);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .progress-fill { height: 100%; background: var(--success); }
+
+    .money-plus { color: #34d399; font-weight: 600; }
+    .money-minus { color: #f87171; font-weight: 600; }
+    .note-text { font-size: 12px; color: var(--text-muted); white-space: pre-line; max-width: 240px; }
+
+    /* Group cards (Project / Person view) */
+    .group-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .group-header {
+      background: #162032;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .group-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .group-meta { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--text-muted); }
+    .group-meta strong { color: var(--text); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      width: 100%;
+      max-width: 620px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 12px; color: #cbd5e1; font-weight: 600; }
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 18px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Floating scroll buttons */
+    .scroll-btns {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 40;
+    }
+    .scroll-btns button {
+      width: 36px;
+      height: 36px;
+      justify-content: center;
+      border-radius: 50%;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+
+    .admin-only { display: none; }
+    body.is-admin .admin-only { display: inline-flex; }
+    body.is-admin .admin-block { display: block; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--primary);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      z-index: 200;
+      display: none;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    }
+
+    @media (max-width: 640px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span>📋 QUẢN LÝ TEAM & KPI</span>
+    <span id="roleBadge" class="badge-role role-view">👁️ Chế độ Chỉ xem</span>
+    <span id="syncStatus" style="font-size:12px; color:var(--text-muted); font-weight:400;"></span>
+  </div>
+
+  <div class="header-actions">
+    <button onclick="fetchData()" title="Tải dữ liệu mới nhất từ Google Sheet">🔄 Làm mới</button>
+    <button class="admin-only" id="btnUndo" onclick="undo()" disabled title="Hoàn tác">↩️ Undo</button>
+    <button class="admin-only" id="btnRedo" onclick="redo()" disabled title="Làm lại">↪️ Redo</button>
+    <button class="admin-only btn-primary" onclick="openTaskModal()">➕ Thêm công việc</button>
+    <button class="admin-only" onclick="openProjectModal()">📁 Quản lý Dự án</button>
+    <button class="admin-only btn-success" onclick="saveDataToCloud()">☁️ Lưu lên Cloud</button>
+    <button onclick="exportCSV()">📥 Xuất Excel</button>
+    <button id="btnAuth" onclick="openAuthModal()">🔐 Mở khóa sửa</button>
+    <button onclick="openConfigModal()" title="Cấu hình link Google Apps Script">⚙️ API</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Thống kê tổng quan -->
+  <div class="stats-grid" id="summaryCards"></div>
+
+  <!-- Thanh chuyển Tab & Bộ lọc -->
+  <div class="toolbar">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="all" onclick="switchTab('all')">📑 Tất cả công việc</button>
+      <button class="tab-btn" data-tab="by-project" onclick="switchTab('by-project')">📁 Theo Dự án</button>
+      <button class="tab-btn" data-tab="by-person" onclick="switchTab('by-person')">👤 Theo Nhân sự</button>
+      <button class="tab-btn" data-tab="kpi" onclick="switchTab('kpi')">🏆 Bảng KPI & Thưởng/Phạt</button>
+    </div>
+
+    <div class="filters">
+      <input type="text" id="filterSearch" placeholder="Tìm việc, người, ghi chú..." oninput="render()" />
+      <select id="filterProject" onchange="render()">
+        <option value="">Tất cả dự án</option>
+      </select>
+      <select id="filterPerson" onchange="render()">
+        <option value="">Tất cả nhân sự</option>
+      </select>
+      <select id="filterStatus" onchange="render()">
+        <option value="">Tất cả trạng thái</option>
+        <option value="Chưa làm">Chưa làm</option>
+        <option value="Đang làm">Đang làm</option>
+        <option value="Chờ duyệt">Chờ duyệt</option>
+        <option value="Hoàn thành">Hoàn thành</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Nội dung chính -->
+  <div id="mainContent"></div>
+</div>
+
+<!-- Nút cuộn nhanh -->
+<div class="scroll-btns">
+  <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" title="Lên đầu trang">▲</button>
+  <button onclick="window.scrollTo({top: document.body.scrollHeight, behavior: 'smooth'})" title="Xuống cuối trang">▼</button>
+</div>
+
+<!-- Modal Xác thực Mật khẩu -->
+<div class="modal-backdrop" id="authModal">
+  <div class="modal" style="max-width: 400px;">
+    <div class="modal-header">
+      <h3>🔐 Xác thực quyền chỉnh sửa</h3>
+      <button onclick="closeModal('authModal')">✕</button>
+    </div>
+    <div class="form-group">
+      <label>Nhập Mã PIN / Mật khẩu quản trị:</label>
+      <input type="password" id="adminPassInput" placeholder="Nhập mật khẩu..." onkeydown="if(event.key==='Enter') verifyAdmin()" />
+    </div>
+    <p style="font-size: 12px; color: var(--text-muted); margin-top: 8px;">
+      Người không có mật khẩu vẫn xem được toàn bộ bảng tiến độ nhưng không thể thêm, sửa hoặc xóa dữ liệu.
+    </p>
+    <div class="modal-footer">
+      <button onclick="closeModal('authModal')">Hủy</button>
+      <button class="btn-primary" onclick="verifyAdmin()">Xác nhận</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Cấu hình API -->
+<div class="modal-backdrop" id="configModal">
+  <div class="modal" style="max-width: 500px;">
+    <div class="modal-header">
+      <h3>⚙️ Kết nối Google Apps Script</h3>
+      <button onclick="closeModal('configModal')">✕</button>
+    </div>
+    <div class="form-group">
+      <label>URL Ứng dụng web (Google Apps Script Web App URL):</label>
+      <input type="text" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+    </div>
+    <p style="font-size: 12px; color: var(--text-muted); margin-top: 8px;">
+      Dán link Web App lấy từ Google Sheet để đồng bộ dữ liệu trực tuyến cho cả team.
+    </p>
+    <div class="modal-footer">
+      <button onclick="closeModal('configModal')">Đóng</button>
+      <button class="btn-primary" onclick="saveApiConfig()">Lưu kết nối</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Quản lý Dự án -->
+<div class="modal-backdrop" id="projectModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>📁 Danh sách & Ngân sách Dự án</h3>
+      <button onclick="closeModal('projectModal')">✕</button>
+    </div>
+    <div class="form-grid" style="margin-bottom: 14px;">
+      <div class="form-group">
+        <label>Tên dự án mới *</label>
+        <input type="text" id="newProjName" placeholder="VD: Chiến dịch Tết 2026" />
+      </div>
+      <div class="form-group">
+        <label>Ngân sách dự kiến (VNĐ)</label>
+        <input type="number" id="newProjBudget" placeholder="0" />
+      </div>
+      <div class="form-group full">
+        <button class="btn-primary" onclick="addProject()" style="justify-content:center;">➕ Thêm dự án</button>
+      </div>
+    </div>
+    <div id="projectListManager"></div>
+  </div>
+</div>
+
+<!-- Modal Thêm / Sửa Công việc -->
+<div class="modal-backdrop" id="taskModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="taskModalTitle">➕ Thêm công việc mới</h3>
+      <button onclick="closeModal('taskModal')">✕</button>
+    </div>
+    <input type="hidden" id="editTaskId" />
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Dự án *</label>
+        <input type="text" id="tProject" list="projectDatalist" placeholder="Chọn hoặc nhập tên dự án" />
+        <datalist id="projectDatalist"></datalist>
+      </div>
+      <div class="form-group">
+        <label>Người thực hiện *</label>
+        <input type="text" id="tAssignee" list="personDatalist" placeholder="VD: Nguyễn Văn A" />
+        <datalist id="personDatalist"></datalist>
+      </div>
+      <div class="form-group full">
+        <label>Tên công việc / Đầu việc *</label>
+        <input type="text" id="tTitle" placeholder="VD: Thiết kế bộ banner chính" />
+      </div>
+      <div class="form-group">
+        <label>Ngày bắt đầu</label>
+        <input type="date" id="tStart" />
+      </div>
+      <div class="form-group">
+        <label>Deadline (Hạn chót)</label>
+        <input type="date" id="tDeadline" />
+      </div>
+      <div class="form-group">
+        <label>Trạng thái</label>
+        <select id="tStatus" onchange="autoSyncProgress()">
+          <option value="Chưa làm">Chưa làm</option>
+          <option value="Đang làm">Đang làm</option>
+          <option value="Chờ duyệt">Chờ duyệt</option>
+          <option value="Hoàn thành">Hoàn thành</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Tiến độ (%): <span id="progressValLabel">0%</span></label>
+        <input type="range" id="tProgress" min="0" max="100" step="5" value="0" oninput="document.getElementById('progressValLabel').innerText = this.value + '%'" />
+      </div>
+      <div class="form-group">
+        <label>Chi phí thực hiện (VNĐ)</label>
+        <input type="number" id="tCost" placeholder="0" />
+      </div>
+      <div class="form-group">
+        <label>Đánh giá KPI</label>
+        <select id="tKpiRating">
+          <option value="Đạt KPI">Đạt KPI</option>
+          <option value="Vượt KPI">Vượt KPI (Xuất sắc)</option>
+          <option value="Chưa đạt">Chưa đạt KPI</option>
+          <option value="Trễ hạn">Trễ hạn</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Tiền Thưởng (+) (VNĐ)</label>
+        <input type="number" id="tBonus" placeholder="0" />
+      </div>
+      <div class="form-group">
+        <label>Tiền Phạt (-) (VNĐ)</label>
+        <input type="number" id="tPenalty" placeholder="0" />
+      </div>
+      <div class="form-group full">
+        <label>Ghi chú / Lý do thưởng phạt / Link tài liệu</label>
+        <textarea id="tNote" rows="3" placeholder="Ghi rõ lý do thưởng/phạt hoặc dán link file kết quả..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button onclick="closeModal('taskModal')">Hủy</button>
+      <button class="btn-primary" onclick="saveTask()">Lưu công việc</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ==============================================================
+  // DÁN LINK GOOGLE APPS SCRIPT CỦA BẠN VÀO DẤU NGOẶC KÉP BÊN DƯỚI
+  // ĐỂ KHI GỬI FILE CHO TEAM KHÔNG AI PHẢI CÀI ĐẶT LẠI
+  // ==============================================================
+  const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbxwu_7oXmzPkXjYKiyzNEajHOpNEb5jcwNaq_RB0cqGXSF3H8Jg2yACIAKum2cga_dr/exec"; 
+
+  let state = {
+    projects: [],
+    tasks: [],
+    updatedAt: ""
+  };
+
+  let historyStack = [];
+  let redoStack = [];
+  let currentTab = "all";
+  let adminPassword = sessionStorage.getItem("team_admin_pass") || "";
+  let apiUrl = localStorage.getItem("team_api_url") || DEFAULT_API_URL;
+  let hasUnsavedChanges = false;
+
+  // Khởi tạo dữ liệu mẫu nếu chưa kết nối API
+  const sampleData = {
+    projects: [
+      { id: "p1", name: "Website Mới 2026", budget: 15000000 },
+      { id: "p2", name: "Chiến dịch Ra mắt Sản phẩm", budget: 25000000 }
+    ],
+    tasks: [
+      {
+        id: "t1",
+        project: "Website Mới 2026",
+        title: "Thiết kế giao diện UI/UX trang chủ",
+        assignee: "Minh Anh",
+        start: "2026-12-01",
+        deadline: "2026-12-18",
+        status: "Đang làm",
+        progress: 75,
+        cost: 4000000,
+        kpiRating: "Đạt KPI",
+        bonus: 500000,
+        penalty: 0,
+        note: "Hoàn thiện bản mobile, thưởng duyệt sớm vòng 1"
+      },
+      {
+        id: "t2",
+        project: "Chiến dịch Ra mắt Sản phẩm",
+        title: "Viết tuyến bài PR & Kịch bản video",
+        assignee: "Hoàng Nam",
+        start: "2026-12-05",
+        deadline: "2026-12-14",
+        status: "Trễ hạn" === "Trễ hạn" ? "Đang làm" : "Đang làm",
+        progress: 60,
+        cost: 2500000,
+        kpiRating: "Trễ hạn",
+        bonus: 0,
+        penalty: 300000,
+        note: "Trễ deadline 2 ngày so với kế hoạch"
+      }
+    ],
+    updatedAt: "Dữ liệu mẫu (Chưa nối Google Sheet)"
+  };
+
+  window.onload = async () => {
+    updateAuthUI();
+    if (apiUrl) {
+      await fetchData();
+    } else {
+      state = JSON.parse(JSON.stringify(sampleData));
+      refreshFilterOptions();
+      render();
+      showToast("Đang chạy dữ liệu mẫu. Bấm '⚙️ API' để kết nối Google Sheet.");
+    }
+  };
+
+  // --- QUẢN LÝ LỊCH SỬ UNDO / REDO ---
+  function pushHistory() {
+    historyStack.push(JSON.stringify(state));
+    if (historyStack.length > 30) historyStack.shift();
+    redoStack = [];
+    hasUnsavedChanges = true;
+    updateUndoRedoButtons();
+  }
+
+  function undo() {
+    if (!historyStack.length) return;
+    redoStack.push(JSON.stringify(state));
+    state = JSON.parse(historyStack.pop());
+    updateUndoRedoButtons();
+    refreshFilterOptions();
+    render();
+  }
+
+  function redo() {
+    if (!redoStack.length) return;
+    historyStack.push(JSON.stringify(state));
+    state = JSON.parse(redoStack.pop());
+    updateUndoRedoButtons();
+    refreshFilterOptions();
+    render();
+  }
+
+  function updateUndoRedoButtons() {
+    document.getElementById("btnUndo").disabled = historyStack.length === 0;
+    document.getElementById("btnRedo").disabled = redoStack.length === 0;
+    if (hasUnsavedChanges && adminPassword) {
+      document.getElementById("syncStatus").innerHTML = `<span style="color:#fbbf24;">● Có thay đổi chưa lưu Cloud</span>`;
+    }
+  }
+
+  // --- KẾT NỐI CLOUD & XÁC THỰC ---
+  async function fetchData() {
+    if (!apiUrl) {
+      openConfigModal();
+      return;
+    }
+    document.getElementById("syncStatus").innerText = "⏳ Đang tải...";
+    try {
+      const res = await fetch(apiUrl);
+      const data = await res.json();
+      state = {
+        projects: data.projects || [],
+        tasks: data.tasks || [],
+        updatedAt: data.updatedAt || ""
+      };
+      historyStack = [];
+      redoStack = [];
+      hasUnsavedChanges = false;
+      updateUndoRedoButtons();
+      document.getElementById("syncStatus").innerText = state.updatedAt ? `Cập nhật: ${state.updatedAt}` : "Đã đồng bộ";
+      refreshFilterOptions();
+      render();
+    } catch (err) {
+      document.getElementById("syncStatus").innerText = "❌ Lỗi tải dữ liệu";
+      showToast("Không thể kết nối Google Apps Script. Kiểm tra lại URL API.");
+    }
+  }
+
+  async function verifyAdmin() {
+    const pass = document.getElementById("adminPassInput").value.trim();
+    if (!pass) return;
+
+    if (!apiUrl) {
+      // Nếu chưa gắn API thì cho mở khóa cục bộ để test
+      adminPassword = pass;
+      sessionStorage.setItem("team_admin_pass", pass);
+      updateAuthUI();
+      closeModal("authModal");
+      showToast("Đã mở khóa chế độ chỉnh sửa (Local).");
+      return;
+    }
+
+    showToast("⏳ Đang kiểm tra mật khẩu...");
+    try {
+      const res = await fetch(apiUrl, {
+        method: "POST",
+        body: JSON.stringify({ action: "verify", password: pass })
+      });
+      const result = await res.json();
+      if (result.status === "ok") {
+        adminPassword = pass;
+        sessionStorage.setItem("team_admin_pass", pass);
+        updateAuthUI();
+        closeModal("authModal");
+        showToast("✅ Xác thực thành công! Bạn đã có quyền chỉnh sửa.");
+      } else {
+        showToast("❌ " + (result.message || "Sai mật khẩu!"));
+      }
+    } catch (err) {
+      showToast("❌ Lỗi kết nối khi kiểm tra mật khẩu.");
+    }
+  }
+
+  function logoutAdmin() {
+    adminPassword = "";
+    sessionStorage.removeItem("team_admin_pass");
+    updateAuthUI();
+    render();
+    showToast("Đã chuyển về chế độ Chỉ xem.");
+  }
+
+  function updateAuthUI() {
+    const badge = document.getElementById("roleBadge");
+    const btnAuth = document.getElementById("btnAuth");
+    if (adminPassword) {
+      document.body.classList.add("is-admin");
+      badge.className = "badge-role role-admin";
+      badge.innerText = "🔓 Quản trị viên (Được sửa)";
+      btnAuth.innerText = "🔒 Khóa lại";
+      btnAuth.onclick = logoutAdmin;
+    } else {
+      document.body.classList.remove("is-admin");
+      badge.className = "badge-role role-view";
+      badge.innerText = "👁️ Chế độ Chỉ xem";
+      btnAuth.innerText = "🔐 Mở khóa sửa";
+      btnAuth.onclick = () => openAuthModal();
+    }
+    render();
+  }
+
+  async function saveDataToCloud() {
+    if (!adminPassword) return showToast("Bạn chưa mở khóa quyền chỉnh sửa!");
+    if (!apiUrl) return showToast("Chưa cấu hình URL Google Apps Script!");
+
+    document.getElementById("syncStatus").innerText = "⏳ Đang lưu lên Cloud...";
+    try {
+      const res = await fetch(apiUrl, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "save",
+          password: adminPassword,
+          projects: state.projects,
+          tasks: state.tasks
+        })
+      });
+      const result = await res.json();
+      if (result.status === "ok") {
+        hasUnsavedChanges = false;
+        state.updatedAt = result.updatedAt;
+        document.getElementById("syncStatus").innerText = `✅ Đã lưu: ${result.updatedAt}`;
+        showToast("✅ Đã lưu toàn bộ dữ liệu lên Google Sheet!");
+      } else {
+        showToast("❌ " + result.message);
+      }
+    } catch (err) {
+      showToast("❌ Lỗi khi lưu dữ liệu lên Cloud.");
+    }
+  }
+
+  // --- QUẢN LÝ DỰ ÁN & CÔNG VIỆC ---
+  function addProject() {
+    const name = document.getElementById("newProjName").value.trim();
+    const budget = Number(document.getElementById("newProjBudget").value) || 0;
+    if (!name) return showToast("Vui lòng nhập tên dự án!");
+
+    pushHistory();
+    const existing = state.projects.find(p => p.name.toLowerCase() === name.toLowerCase());
+    if (existing) {
+      existing.budget = budget;
+    } else {
+      state.projects.push({ id: "p_" + Date.now(), name, budget });
+    }
+    document.getElementById("newProjName").value = "";
+    document.getElementById("newProjBudget").value = "";
+    renderProjectManager();
+    refreshFilterOptions();
+    render();
+    showToast("Đã cập nhật dự án. Nhớ bấm 'Lưu lên Cloud' để đồng bộ.");
+  }
+
+  function deleteProject(id) {
+    if (!confirm("Xóa dự án này khỏi danh mục ngân sách? (Các công việc gắn tên dự án vẫn được giữ lại)")) return;
+    pushHistory();
+    state.projects = state.projects.filter(p => p.id !== id);
+    renderProjectManager();
+    refreshFilterOptions();
+    render();
+  }
+
+  function renderProjectManager() {
+    const box = document.getElementById("projectListManager");
+    if (!state.projects.length) {
+      box.innerHTML = `<p style="color:var(--text-muted)">Chưa có dự án nào được khai báo ngân sách.</p>`;
+      return;
+    }
+    box.innerHTML = `
+      <table>
+        <thead><tr><th>Tên dự án</th><th>Ngân sách</th><th></th></tr></thead>
+        <tbody>
+          ${state.projects.map(p => `
+            <tr>
+              <td><strong>${esc(p.name)}</strong></td>
+              <td>${formatMoney(p.budget)}</td>
+              <td style="text-align:right;"><button class="btn-danger" onclick="deleteProject('${p.id}')">Xóa</button></td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+  }
+
+  function openTaskModal(taskId = null) {
+    if (!adminPassword) return;
+    refreshDatalists();
+    document.getElementById("editTaskId").value = taskId || "";
+    if (taskId) {
+      const t = state.tasks.find(x => x.id === taskId);
+      if (!t) return;
+      document.getElementById("taskModalTitle").innerText = "✏️ Chỉnh sửa công việc";
+      document.getElementById("tProject").value = t.project || "";
+      document.getElementById("tAssignee").value = t.assignee || "";
+      document.getElementById("tTitle").value = t.title || "";
+      document.getElementById("tStart").value = t.start || "";
+      document.getElementById("tDeadline").value = t.deadline || "";
+      document.getElementById("tStatus").value = t.status || "Chưa làm";
+      document.getElementById("tProgress").value = t.progress || 0;
+      document.getElementById("progressValLabel").innerText = (t.progress || 0) + "%";
+      document.getElementById("tCost").value = t.cost || 0;
+      document.getElementById("tKpiRating").value = t.kpiRating || "Đạt KPI";
+      document.getElementById("tBonus").value = t.bonus || 0;
+      document.getElementById("tPenalty").value = t.penalty || 0;
+      document.getElementById("tNote").value = t.note || "";
+    } else {
+      document.getElementById("taskModalTitle").innerText = "➕ Thêm công việc mới";
+      document.getElementById("tProject").value = document.getElementById("filterProject").value || "";
+      document.getElementById("tAssignee").value = document.getElementById("filterPerson").value || "";
+      document.getElementById("tTitle").value = "";
+      document.getElementById("tStart").value = new Date().toISOString().split("T")[0];
+      document.getElementById("tDeadline").value = "";
+      document.getElementById("tStatus").value = "Chưa làm";
+      document.getElementById("tProgress").value = 0;
+      document.getElementById("progressValLabel").innerText = "0%";
+      document.getElementById("tCost").value = "";
+      document.getElementById("tKpiRating").value = "Đạt KPI";
+      document.getElementById("tBonus").value = "";
+      document.getElementById("tPenalty").value = "";
+      document.getElementById("tNote").value = "";
+    }
+    document.getElementById("taskModal").classList.add("open");
+  }
+
+  function autoSyncProgress() {
+    const st = document.getElementById("tStatus").value;
+    if (st === "Hoàn thành") {
+      document.getElementById("tProgress").value = 100;
+      document.getElementById("progressValLabel").innerText = "100%";
+    } else if (st === "Chưa làm") {
+      document.getElementById("tProgress").value = 0;
+      document.getElementById("progressValLabel").innerText = "0%";
+    }
+  }
+
+  function saveTask() {
+    const id = document.getElementById("editTaskId").value;
+    const project = document.getElementById("tProject").value.trim() || "Chưa phân dự án";
+    const assignee = document.getElementById("tAssignee").value.trim() || "Chưa giao";
+    const title = document.getElementById("tTitle").value.trim();
+    if (!title) return showToast("Vui lòng nhập tên công việc!");
+
+    pushHistory();
+    const taskObj = {
+      id: id || "t_" + Date.now(),
+      project,
+      assignee,
+      title,
+      start: document.getElementById("tStart").value,
+      deadline: document.getElementById("tDeadline").value,
+      status: document.getElementById("tStatus").value,
+      progress: Number(document.getElementById("tProgress").value) || 0,
+      cost: Number(document.getElementById("tCost").value) || 0,
+      kpiRating: document.getElementById("tKpiRating").value,
+      bonus: Number(document.getElementById("tBonus").value) || 0,
+      penalty: Number(document.getElementById("tPenalty").value) || 0,
+      note: document.getElementById("tNote").value.trim()
+    };
+
+    if (id) {
+      const idx = state.tasks.findIndex(x => x.id === id);
+      if (idx !== -1) state.tasks[idx] = taskObj;
+    } else {
+      state.tasks.unshift(taskObj);
+    }
+
+    // Tự động thêm tên dự án vào danh sách nếu chưa có
+    if (!state.projects.some(p => p.name.toLowerCase() === project.toLowerCase())) {
+      state.projects.push({ id: "p_" + Date.now(), name: project, budget: 0 });
+    }
+
+    closeModal("taskModal");
+    refreshFilterOptions();
+    render();
+    showToast("Đã cập nhật công việc. Bấm '☁️ Lưu lên Cloud' để lưu vĩnh viễn.");
+  }
+
+  function deleteTask(id) {
+    if (!confirm("Xóa công việc này?")) return;
+    pushHistory();
+    state.tasks = state.tasks.filter(t => t.id !== id);
+    refreshFilterOptions();
+    render();
+  }
+
+  // --- HIỂN THỊ & BỘ LỌC ---
+  function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.tab === tab);
+    });
+    render();
+  }
+
+  function getFilteredTasks() {
+    const q = document.getElementById("filterSearch").value.toLowerCase().trim();
+    const fProj = document.getElementById("filterProject").value;
+    const fPers = document.getElementById("filterPerson").value;
+    const fStat = document.getElementById("filterStatus").value;
+
+    return state.tasks.filter(t => {
+      if (fProj && t.project !== fProj) return false;
+      if (fPers && t.assignee !== fPers) return false;
+      if (fStat && t.status !== fStat) return false;
+      if (q) {
+        const hay = `${t.project} ${t.title} ${t.assignee} ${t.note} ${t.kpiRating}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function render() {
+    const tasks = getFilteredTasks();
+    renderSummary(tasks);
+
+    const container = document.getElementById("mainContent");
+    if (currentTab === "all") {
+      container.innerHTML = renderTaskTable(tasks);
+    } else if (currentTab === "by-project") {
+      container.innerHTML = renderGroupedView(tasks, "project");
+    } else if (currentTab === "by-person") {
+      container.innerHTML = renderGroupedView(tasks, "assignee");
+    } else if (currentTab === "kpi") {
+      container.innerHTML = renderKpiView(tasks);
+    }
+  }
+
+  function renderSummary(tasks) {
+    const totalTasks = tasks.length;
+    const doneTasks = tasks.filter(t => t.status === "Hoàn thành").length;
+    const avgProgress = totalTasks ? Math.round(tasks.reduce((s, t) => s + (Number(t.progress) || 0), 0) / totalTasks) : 0;
+    const totalCost = tasks.reduce((s, t) => s + (Number(t.cost) || 0), 0);
+    const totalBonus = tasks.reduce((s, t) => s + (Number(t.bonus) || 0), 0);
+    const totalPenalty = tasks.reduce((s, t) => s + (Number(t.penalty) || 0), 0);
+
+    document.getElementById("summaryCards").innerHTML = `
+      <div class="stat-card">
+        <div class="stat-label">Tổng đầu việc</div>
+        <div class="stat-value">${doneTasks} / ${totalTasks} <span style="font-size:13px; color:var(--text-muted); font-weight:400;">hoàn thành</span></div>
+        <div class="stat-sub">Tiến độ trung bình: <strong>${avgProgress}%</strong></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Tổng chi phí thực hiện</div>
+        <div class="stat-value" style="color:#60a5fa;">${formatMoney(totalCost)}</div>
+        <div class="stat-sub">Tính trên các đầu việc đang lọc</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Tổng Thưởng KPI (+)</div>
+        <div class="stat-value money-plus">+${formatMoney(totalBonus)}</div>
+        <div class="stat-sub">Ghi nhận vượt/đạt KPI</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Tổng Phạt (-) & Chênh lệch</div>
+        <div class="stat-value money-minus">-${formatMoney(totalPenalty)}</div>
+        <div class="stat-sub">Thưởng ròng: <strong>${formatMoney(totalBonus - totalPenalty)}</strong></div>
+      </div>
+    `;
+  }
+
+  function renderTaskTable(tasks) {
+    if (!tasks.length) {
+      return `<div class="stat-card" style="text-align:center; padding:30px; color:var(--text-muted);">Không có công việc nào khớp điều kiện lọc.</div>`;
+    }
+    const isAdmin = Boolean(adminPassword);
+    return `
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Dự án</th>
+              <th>Công việc</th>
+              <th>Người làm</th>
+              <th>Thời gian / Deadline</th>
+              <th>Tiến độ</th>
+              <th>Chi phí</th>
+              <th>KPI & Thưởng/Phạt</th>
+              <th>Ghi chú</th>
+              ${isAdmin ? `<th>Thao tác</th>` : ``}
+            </tr>
+          </thead>
+          <tbody>
+            ${tasks.map(t => {
+              const dlInfo = getDeadlineStatus(t.deadline, t.status);
+              const statusClass = t.status === "Hoàn thành" ? "st-done" : t.status === "Đang làm" ? "st-doing" : t.status === "Chờ duyệt" ? "st-review" : "st-todo";
+              return `
+                <tr>
+                  <td><span class="tag" style="background:rgba(59,130,246,0.15); color:#93c5fd;">${esc(t.project)}</span></td>
+                  <td><strong>${esc(t.title)}</strong></td>
+                  <td>👤 <strong>${esc(t.assignee)}</strong></td>
+                  <td>
+                    <div style="font-size:12px; color:var(--text-muted);">Bắt đầu: ${t.start || "-"}</div>
+                    <div class="${dlInfo.cls}">Hạn: ${t.deadline || "-"} ${dlInfo.badge}</div>
+                  </td>
+                  <td>
+                    <span class="tag ${statusClass}">${esc(t.status)}</span>
+                    <div style="font-size:12px; margin-top:4px;">${t.progress}%</div>
+                    <div class="progress-bar"><div class="progress-fill" style="width:${t.progress}%"></div></div>
+                  </td>
+                  <td><strong>${formatMoney(t.cost)}</strong></td>
+                  <td>
+                    <div style="font-size:12px; font-weight:600;">${esc(t.kpiRating || "Đạt KPI")}</div>
+                    ${t.bonus > 0 ? `<div class="money-plus">+${formatMoney(t.bonus)}</div>` : ``}
+                    ${t.penalty > 0 ? `<div class="money-minus">-${formatMoney(t.penalty)}</div>` : ``}
+                  </td>
+                  <td><div class="note-text">${linkify(esc(t.note || ""))}</div></td>
+                  ${isAdmin ? `
+                    <td style="white-space:nowrap;">
+                      <button onclick="openTaskModal('${t.id}')" title="Sửa">✏️</button>
+                      <button class="btn-danger" onclick="deleteTask('${t.id}')" title="Xóa">🗑️</button>
+                    </td>
+                  ` : ``}
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function renderGroupedView(tasks, groupKey) {
+    if (!tasks.length) {
+      return `<div class="stat-card" style="text-align:center; padding:30px; color:var(--text-muted);">Không có dữ liệu hiển thị.</div>`;
+    }
+    const groups = {};
+    tasks.forEach(t => {
+      const k = t[groupKey] || "Khác";
+      if (!groups[k]) groups[k] = [];
+      groups[k].push(t);
+    });
+
+    return Object.keys(groups).sort((a, b) => a.localeCompare(b, "vi")).map(key => {
+      const items = groups[key];
+      const totalCost = items.reduce((s, t) => s + (Number(t.cost) || 0), 0);
+      const totalBonus = items.reduce((s, t) => s + (Number(t.bonus) || 0), 0);
+      const totalPenalty = items.reduce((s, t) => s + (Number(t.penalty) || 0), 0);
+      const avgProg = Math.round(items.reduce((s, t) => s + (Number(t.progress) || 0), 0) / items.length);
+
+      let budgetHtml = "";
+      if (groupKey === "project") {
+        const projObj = state.projects.find(p => p.name === key);
+        if (projObj && projObj.budget > 0) {
+          const remain = projObj.budget - totalCost;
+          budgetHtml = `<span>Ngân sách: <strong>${formatMoney(projObj.budget)}</strong> (Còn: <strong style="color:${remain < 0 ? '#f87171' : '#34d399'}">${formatMoney(remain)}</strong>)</span>`;
+        }
+      }
+
+      return `
+        <div class="group-card">
+          <div class="group-header">
+            <div class="group-title">${groupKey === "project" ? "📁" : "👤"} ${esc(key)} <span class="tag st-doing">${items.length} việc</span></div>
+            <div class="group-meta">
+              <span>Tiến độ TB: <strong>${avgProg}%</strong></span>
+              ${budgetHtml}
+              <span>Chi phí: <strong>${formatMoney(totalCost)}</strong></span>
+              <span>Thưởng: <strong class="money-plus">+${formatMoney(totalBonus)}</strong></span>
+              <span>Phạt: <strong class="money-minus">-${formatMoney(totalPenalty)}</strong></span>
+            </div>
+          </div>
+          ${renderTaskTable(items)}
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderKpiView(tasks) {
+    const people = {};
+    tasks.forEach(t => {
+      const p = t.assignee || "Chưa giao";
+      if (!people[p]) {
+        people[p] = { name: p, total: 0, done: 0, overdue: 0, exceed: 0, bonus: 0, penalty: 0, details: [] };
+      }
+      people[p].total += 1;
+      if (t.status === "Hoàn thành") people[p].done += 1;
+      if (t.kpiRating === "Vượt KPI") people[p].exceed += 1;
+      if (getDeadlineStatus(t.deadline, t.status).isOverdue || t.kpiRating === "Trễ hạn") people[p].overdue += 1;
+      people[p].bonus += Number(t.bonus) || 0;
+      people[p].penalty += Number(t.penalty) || 0;
+      if (t.bonus > 0 || t.penalty > 0) {
+        people[p].details.push(`${t.title}: ${t.bonus > 0 ? '+' + formatMoney(t.bonus) : ''} ${t.penalty > 0 ? '-' + formatMoney(t.penalty) : ''} (${t.note || t.kpiRating})`);
+      }
+    });
+
+    const list = Object.values(people).sort((a, b) => (b.bonus - b.penalty) - (a.bonus - a.penalty));
+    if (!list.length) {
+      return `<div class="stat-card" style="text-align:center; padding:30px; color:var(--text-muted);">Chưa có dữ liệu KPI nhân sự.</div>`;
+    }
+
+    return `
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nhân sự</th>
+              <th>Hoàn thành / Tổng việc</th>
+              <th>Vượt KPI</th>
+              <th>Trễ hạn</th>
+              <th>Tổng Thưởng (+)</th>
+              <th>Tổng Phạt (-)</th>
+              <th>Thưởng/Phạt Ròng</th>
+              <th>Chi tiết các khoản thưởng phạt</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${list.map(p => {
+              const net = p.bonus - p.penalty;
+              return `
+                <tr>
+                  <td>👤 <strong>${esc(p.name)}</strong></td>
+                  <td><strong>${p.done}</strong> / ${p.total}</td>
+                  <td><span class="tag st-done">${p.exceed} việc</span></td>
+                  <td>${p.overdue > 0 ? `<span class="tag" style="background:rgba(239,68,68,0.2);color:#fca5a5;">${p.overdue} việc</span>` : `0`}</td>
+                  <td class="money-plus">+${formatMoney(p.bonus)}</td>
+                  <td class="money-minus">-${formatMoney(p.penalty)}</td>
+                  <td><strong style="font-size:15px; color:${net >= 0 ? '#34d399' : '#f87171'}">${net >= 0 ? '+' : ''}${formatMoney(net)}</strong></td>
+                  <td><div class="note-text" style="max-width:360px;">${p.details.length ? esc(p.details.join("\n")) : "Không phát sinh thưởng phạt"}</div></td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  // --- TIỆN ÍCH ---
+  function getDeadlineStatus(deadlineStr, status) {
+    if (!deadlineStr || status === "Hoàn thành") return { cls: "dl-ok", badge: "", isOverdue: false };
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const dl = new Date(deadlineStr);
+    const diffDays = Math.ceil((dl - today) / (1000 * 60 * 60 * 24));
+    if (diffDays < 0) return { cls: "dl-overdue", badge: `(Trễ ${Math.abs(diffDays)} ngày)`, isOverdue: true };
+    if (diffDays <= 2) return { cls: "dl-soon", badge: `(Còn ${diffDays} ngày)`, isOverdue: false };
+    return { cls: "dl-ok", badge: "", isOverdue: false };
+  }
+
+  function refreshFilterOptions() {
+    const projSet = new Set(state.projects.map(p => p.name));
+    const persSet = new Set();
+    state.tasks.forEach(t => {
+      if (t.project) projSet.add(t.project);
+      if (t.assignee) persSet.add(t.assignee);
+    });
+
+    const fProj = document.getElementById("filterProject");
+    const curP = fProj.value;
+    fProj.innerHTML = `<option value="">Tất cả dự án</option>` + Array.from(projSet).sort((a,b)=>a.localeCompare(b,'vi')).map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
+    fProj.value = curP;
+
+    const fPers = document.getElementById("filterPerson");
+    const curU = fPers.value;
+    fPers.innerHTML = `<option value="">Tất cả nhân sự</option>` + Array.from(persSet).sort((a,b)=>a.localeCompare(b,'vi')).map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join("");
+    fPers.value = curU;
+  }
+
+  function refreshDatalists() {
+    const projSet = new Set(state.projects.map(p => p.name));
+    const persSet = new Set();
+    state.tasks.forEach(t => {
+      if (t.project) projSet.add(t.project);
+      if (t.assignee) persSet.add(t.assignee);
+    });
+    document.getElementById("projectDatalist").innerHTML = Array.from(projSet).map(p => `<option value="${esc(p)}">`).join("");
+    document.getElementById("personDatalist").innerHTML = Array.from(persSet).map(u => `<option value="${esc(u)}">`).join("");
+  }
+
+  function exportCSV() {
+    const tasks = getFilteredTasks();
+    if (!tasks.length) return showToast("Không có dữ liệu để xuất!");
+    const headers = ["Dự án", "Công việc", "Người thực hiện", "Ngày bắt đầu", "Deadline", "Trạng thái", "Tiến độ (%)", "Chi phí", "Đánh giá KPI", "Thưởng (+)", "Phạt (-)", "Ghi chú"];
+    const rows = tasks.map(t => [
+      t.project, t.title, t.assignee, t.start, t.deadline, t.status, t.progress, t.cost, t.kpiRating, t.bonus, t.penalty, (t.note || "").replace(/\n/g, " ")
+    ]);
+
+    const csvContent = "\uFEFF" + [headers, ...rows]
+      .map(e => e.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";"))
+      .join("\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `Bao_cao_Team_KPI_${new Date().toISOString().slice(0,10)}.csv`;
+    link.click();
+  }
+
+  function openAuthModal() {
+    document.getElementById("adminPassInput").value = "";
+    document.getElementById("authModal").classList.add("open");
+    setTimeout(() => document.getElementById("adminPassInput").focus(), 100);
+  }
+
+  function openConfigModal() {
+    document.getElementById("apiUrlInput").value = apiUrl;
+    document.getElementById("configModal").classList.add("open");
+  }
+
+  function saveApiConfig() {
+    apiUrl = document.getElementById("apiUrlInput").value.trim();
+    localStorage.setItem("team_api_url", apiUrl);
+    closeModal("configModal");
+    if (apiUrl) fetchData();
+  }
+
+  function openProjectModal() {
+    renderProjectManager();
+    document.getElementById("projectModal").classList.add("open");
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove("open");
+  }
+
+  function formatMoney(num) {
+    return (Number(num) || 0).toLocaleString("vi-VN") + " đ";
+  }
+
+  function esc(str) {
+    return String(str || "").replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+  function linkify(text) {
+    return text.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" style="color:#60a5fa; text-decoration:underline;">$1</a>');
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.innerText = msg;
+    el.style.display = "block";
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 3500);
+  }
+</script>
+</body>
+</html>
